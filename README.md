@@ -1,49 +1,43 @@
-# Ana m3ak — Backend starter (Phase 2)
+# Ana m3ak — Local database backend (phase 3)
 
-This is a **backend starter**, not a live WhatsApp integration yet.
+This version removes the Supabase dependency and stores data in SQLite on the server. It creates its tables automatically on first start.
 
-## Included
-- Express API with `/health`
-- Meta WhatsApp webhook verification (`GET /webhook`)
-- Incoming text webhook handling (`POST /webhook`)
-- Store lookup by Meta `phone_number_id` (multi-store foundation)
-- Product catalog lookup scoped to that store
-- AI reply via OpenAI Responses API
-- Outbound WhatsApp text message via Meta Cloud API
-- Supabase schema for stores, products, and messages
-- Duplicate inbound webhook protection using WhatsApp message ID
+## What is included
+- SQLite database for stores, products, orders and messages.
+- Private management API protected by `x-admin-key`.
+- Encrypted storage for the store's WhatsApp access token (AES-256-GCM).
+- Meta webhook signature validation (`X-Hub-Signature-256`) and verification handshake.
+- WhatsApp Cloud API sender uses the phone number ID and token belonging to the matched store.
+- AI replies only when `OPENAI_API_KEY` and a valid `OPENAI_MODEL` are configured.
 
-## Important limitations
-- No dashboard login/authentication yet.
-- No order creation, payment, delivery integration, human handoff workflow, media handling, or conversation memory yet.
-- The sample sender uses one `WHATSAPP_PHONE_NUMBER_ID` from environment. A production multi-store sender must use the phone number ID mapped to the store and the correct token for that connected business.
-- Configure Meta's current Graph API version in `WHATSAPP_GRAPH_VERSION` (for example `vXX.X` is a placeholder; do not deploy it as-is).
-- This server does not validate `X-Hub-Signature-256` yet. Add signature validation before production.
-- Never put API keys or the Supabase service-role key in the browser, GitHub, or public files.
+## Important
+- This is a safer development foundation, not a production-ready SaaS dashboard. The existing `index.html` has not yet been connected to these API endpoints.
+- Set a persistent disk for `DATA_DIR` on any host. Without persistent storage, SQLite data may be lost on redeploy/restart.
+- Use HTTPS. Keep `.env` private and never commit real secrets to GitHub or put them in `index.html`.
+- The first version manages one store through the private API. Multi-user accounts, team roles, customer handoff, payment/delivery integrations, media messages, rate limiting and production monitoring still need implementation.
+- Do not configure a guessed Meta Graph API version or OpenAI model. Use values supported by your Meta app and OpenAI account.
 
-## Setup (computer or hosted Node.js service)
-1. Create a Supabase project and run `database/schema.sql` in its SQL editor.
-2. Copy `.env.example` to `.env` and fill in private values.
-3. Set `WHATSAPP_GRAPH_VERSION` to a currently supported Meta Graph API version.
-4. Install and start:
-   ```bash
-   npm install
-   npm start
-   ```
-5. Deploy this Node.js service to a host that supports persistent server processes and HTTPS.
-6. In Meta Developer dashboard, configure the webhook callback URL as:
-   `https://YOUR-DOMAIN/webhook`
-   and use the exact `WEBHOOK_VERIFY_TOKEN` value.
-7. Subscribe the WhatsApp webhook to the `messages` field.
-8. Add the store row and its products in Supabase. Set `whatsapp_phone_number_id` to the receiving number's Meta phone number ID.
+## Run locally
+1. Install Node.js 20 or newer.
+2. Copy `.env.example` to `.env` and fill the required secrets.
+3. Run `npm install` then `npm start`.
+4. Check `http://localhost:3000/health`.
 
-## Test
-Open `https://YOUR-DOMAIN/health`. It should return:
-```json
-{"ok":true,"service":"ana-m3ak-api"}
-```
+Generate secrets locally (do not send them in chat):
+- Admin key: a long random string.
+- Encryption key: 32 random bytes represented as 64 hexadecimal characters.
 
-## References
-- OpenAI Responses API: https://developers.openai.com/api/docs/guides/text
-- Meta Webhooks: https://developers.facebook.com/docs/graph-api/webhooks/getting-started
-- WhatsApp Cloud API: https://developers.facebook.com/docs/whatsapp/cloud-api/overview
+## Private API examples
+Send `x-admin-key: YOUR_ADMIN_API_KEY` with each request.
+- `GET /api/store`
+- `POST /api/store` with `{ "name":"My shop", "whatsapp_phone_number_id":"...", "whatsapp_access_token":"..." }`
+- `GET /api/products`
+- `POST /api/products` with `{ "name":"Item", "price":100, "stock":5 }`
+- `GET /api/orders`
+- `POST /api/orders` with `{ "customer_name":"Name", "customer_phone":"06...", "address":"City", "items":[], "total":100 }`
+
+## Webhook
+- Callback: `https://YOUR_DOMAIN/webhook`
+- Verification token: `WEBHOOK_VERIFY_TOKEN`
+- Subscribe to WhatsApp `messages` events.
+- Set `META_APP_SECRET`, `WHATSAPP_GRAPH_VERSION`, `OPENAI_API_KEY`, `OPENAI_MODEL`.
