@@ -1,0 +1,3 @@
+name = "ana-m3ak-api"
+main = "worker.js"
+compatibility_date = "2026-12-26"

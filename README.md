@@ -1,43 +1,30 @@
-# Ana m3ak — Local database backend (phase 3)
+# Ana m3ak — Cloudflare Workers + D1 (free-tier starter)
 
-This version removes the Supabase dependency and stores data in SQLite on the server. It creates its tables automatically on first start.
+This backend is adapted for Cloudflare Workers and D1. It avoids a paid Render instance and avoids SQLite on an ephemeral filesystem.
 
-## What is included
-- SQLite database for stores, products, orders and messages.
-- Private management API protected by `x-admin-key`.
-- Encrypted storage for the store's WhatsApp access token (AES-256-GCM).
-- Meta webhook signature validation (`X-Hub-Signature-256`) and verification handshake.
-- WhatsApp Cloud API sender uses the phone number ID and token belonging to the matched store.
-- AI replies only when `OPENAI_API_KEY` and a valid `OPENAI_MODEL` are configured.
+## Included
+- Worker endpoints: `/health`, `/webhook`, `/api/store`, `/api/products`, `/api/orders`.
+- D1 schema for stores, products, orders and messages.
+- Meta webhook verification and `X-Hub-Signature-256` validation.
+- AES-GCM encryption for the stored WhatsApp access token.
+- OpenAI Responses API call and WhatsApp Cloud API reply.
 
-## Important
-- This is a safer development foundation, not a production-ready SaaS dashboard. The existing `index.html` has not yet been connected to these API endpoints.
-- Set a persistent disk for `DATA_DIR` on any host. Without persistent storage, SQLite data may be lost on redeploy/restart.
-- Use HTTPS. Keep `.env` private and never commit real secrets to GitHub or put them in `index.html`.
-- The first version manages one store through the private API. Multi-user accounts, team roles, customer handoff, payment/delivery integrations, media messages, rate limiting and production monitoring still need implementation.
-- Do not configure a guessed Meta Graph API version or OpenAI model. Use values supported by your Meta app and OpenAI account.
+## Important limitations
+- Starter foundation only; not a production-ready multi-tenant SaaS.
+- Existing `index.html` is not connected to these API routes yet.
+- Admin API is a single shared key; do not put it in public frontend code.
+- Orders created through the dashboard API are not yet created from WhatsApp conversations.
+- OpenAI API and WhatsApp usage can incur separate charges. Cloudflare free-tier quotas apply and can change.
+- Keep all API keys and secrets in Cloudflare Worker Secrets, never in GitHub or `index.html`.
 
-## Run locally
-1. Install Node.js 20 or newer.
-2. Copy `.env.example` to `.env` and fill the required secrets.
-3. Run `npm install` then `npm start`.
-4. Check `http://localhost:3000/health`.
+## Cloudflare setup overview
+1. Create a D1 database named `ana-m3ak-db` in Cloudflare Dashboard.
+2. Open the D1 database console and execute all SQL from `schema.sql`.
+3. In the Worker settings, add a D1 binding named `DB` pointing to `ana-m3ak-db`.
+4. Deploy `worker.js` as a Worker named `ana-m3ak-api`.
+5. Add these Worker secrets/variables: `ADMIN_API_KEY`, `TOKEN_ENCRYPTION_KEY` (64 hex characters), `META_APP_SECRET`, `WEBHOOK_VERIFY_TOKEN`, `WHATSAPP_GRAPH_VERSION`, `OPENAI_API_KEY`, `OPENAI_MODEL`.
+6. Test `https://YOUR-WORKER.workers.dev/health`; expect `{"ok":true,...}`.
+7. Only after health works, configure the Meta webhook URL as `https://YOUR-WORKER.workers.dev/webhook`.
 
-Generate secrets locally (do not send them in chat):
-- Admin key: a long random string.
-- Encryption key: 32 random bytes represented as 64 hexadecimal characters.
-
-## Private API examples
-Send `x-admin-key: YOUR_ADMIN_API_KEY` with each request.
-- `GET /api/store`
-- `POST /api/store` with `{ "name":"My shop", "whatsapp_phone_number_id":"...", "whatsapp_access_token":"..." }`
-- `GET /api/products`
-- `POST /api/products` with `{ "name":"Item", "price":100, "stock":5 }`
-- `GET /api/orders`
-- `POST /api/orders` with `{ "customer_name":"Name", "customer_phone":"06...", "address":"City", "items":[], "total":100 }`
-
-## Webhook
-- Callback: `https://YOUR_DOMAIN/webhook`
-- Verification token: `WEBHOOK_VERIFY_TOKEN`
-- Subscribe to WhatsApp `messages` events.
-- Set `META_APP_SECRET`, `WHATSAPP_GRAPH_VERSION`, `OPENAI_API_KEY`, `OPENAI_MODEL`.
+## API security
+Send `x-admin-key: YOUR_ADMIN_API_KEY` for `/api/*` calls. Generate a long random admin key and a random 32-byte encryption key. Never share secrets in chat.

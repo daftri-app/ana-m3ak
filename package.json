@@ -1,14 +1,11 @@
 {
-  "name": "ana-m3ak-backend",
-  "version": "0.3.0",
+  "name": "ana-m3ak-cloudflare-worker",
+  "version": "0.4.0",
   "private": true,
-  "type": "module",
-  "scripts": {"start": "node server.js", "dev": "node --watch server.js"},
-  "engines": {"node": ">=20"},
-  "dependencies": {
-    "better-sqlite3": "^12.2.0",
-    "dotenv": "^16.4.7",
-    "express": "^5.1.0",
-    "openai": "^6.15.0"
+  "scripts": {
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
   }
 }
